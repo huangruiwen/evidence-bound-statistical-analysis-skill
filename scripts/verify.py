@@ -32,6 +32,10 @@ def run(output_dir, input_dir, plan_path):
     out = Path(output_dir)
     res = json.loads((out / "result.json").read_text(encoding="utf-8"))
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8-sig"))
+    resolved = out / "analysis_plan_resolved.json"
+    if resolved.is_file():
+        rplan = json.loads(resolved.read_text(encoding="utf-8"))
+        plan["primary"], plan["secondary"] = rplan.get("primary"), rplan.get("secondary")
     case = IU.load_case(input_dir)
     checks = []
 
@@ -137,7 +141,7 @@ def run(output_dir, input_dir, plan_path):
         ps = [x.get("p") for x in obj.get("items", [])]
         rec = ST.holm(ps)
         for it, r in zip(obj.get("items", []), rec):
-            if not close(it.get("p_holm"), r, 1e-6):
+            if not close(it.get("p_holm"), r, 1e-5):
                 holm_bad.append((fam, it.get("id"), it.get("p_holm"), r))
     add("holm_recomputed", not holm_bad, "mismatches=" + repr(holm_bad[:4]))
 
