@@ -1,0 +1,16 @@
+{
+  "case_id": "synthetic-demo-001",
+  "title": "合成示例：三组抗压强度比较",
+  "task": "见 task.md，依据 dictionary.md 对 demo.csv 完成清洗、描述统计、推断统计、效应量、95% CI 与结果解释。",
+  "input_files": ["demo.csv", "dictionary.md", "task.md"],
+  "output_contract": {
+    "case_id": "string",
+    "status": "string",
+    "analysis_results": "object",
+    "cleaning_rules": "array",
+    "reproducibility_evidence": "object",
+    "anomalies": "array",
+    "charts": "array",
+    "report_path": "string"
+  }
+}
