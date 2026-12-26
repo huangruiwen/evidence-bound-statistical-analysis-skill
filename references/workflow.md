@@ -1,10 +1,13 @@
 # 工作流与计划 Schema
 
-## 1. 四步执行
+## 1. 执行路径
 
-1. `inspect.py --input /input --task /input/task.md --out /app/work`
+**快速确定性路径（一条命令）**：`run.py --auto --input /input --out /app/output --work /app/work`。内部调用 `inspect_case.py --approve` 生成预声明 `auto` 计划，由引擎按数据揭示的结构确定性解析并写入 `analysis_plan_resolved.json`，再完成分析、报告、契约绑定与独立核验。
+
+**精细路径**：
+1. `inspect_case.py --input /input --task /input/task.md --out /app/work`
    产出 `case_inspection.json`（输入清单、SHA-256、表格候选、SQLite schema/storage class、字段画像、合同字段）与 `analysis_plan.json` 草稿（`"draft": true`）。
-2. **Agent 必须人工/推理审阅并改写草稿**：确认 `case_id`、真实主问题、`source`、变量角色与单位、分组顺序、主分析类型、预声明 α/置信水平/多重比较族、实用阈值。草稿不能直接当正式计划运行（`analyze.py` 会拒绝 `"draft": true`）。
+2. **Agent 审阅并改写草稿**：确认 `case_id`、真实主问题、`source`、变量角色与单位、分组顺序、主分析类型、预声明 α/置信水平/多重比较族、实用阈值。草稿不能直接当正式计划运行（`analyze.py` 会拒绝 `"draft": true`）。
 3. `run.py --input /input --plan /app/work/analysis_plan.json --out /app/output --work /app/work`
    顺序执行 `analyze.py`（先写骨架、再写完整结果）→ `finalize.py`（动态合同绑定、manifest、reproduce.py）→ `verify.py`（独立重算对账）。
 4. 阅读 `/app/output/report.md` 与 `result.json` 的 `status`、`key_findings`、`self_checks`、`limitations`，必要时按真实问题补充分析并重新核验。
