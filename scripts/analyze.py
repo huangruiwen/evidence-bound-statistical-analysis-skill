@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -70,10 +71,12 @@ def load_clean(input_dir, plan, policy, out_dir, work_dir):
     roles = {}
     for h in headers:
         v = variables.get(h, {})
-        roles[h] = v.get("type")
-    if not any(roles.values()):
-        # infer only when plan has no explicit role map
-        for h in headers:
+        t = v.get("type")
+        if t == "categorical_or_binary":
+            t = "categorical"
+        if t in ("numeric", "categorical", "id"):
+            roles[h] = t
+        else:
             vals = [r.get(h) for r in records]
             nonempty = [v for v in vals if not IU.is_missing(v, [])]
             nums = 0
@@ -85,6 +88,9 @@ def load_clean(input_dir, plan, policy, out_dir, work_dir):
                     pass
             uniq = len(set(str(v).strip() for v in nonempty))
             roles[h] = "numeric" if nonempty and nums == len(nonempty) and uniq > 4 else "categorical"
+    for h in headers:
+        variables.setdefault(h, {})
+        variables[h]["type"] = roles[h]
 
     numeric_cols = [h for h in headers if roles.get(h) == "numeric"]
     cat_cols = [h for h in headers if roles.get(h) == "categorical"]
@@ -243,6 +249,45 @@ def group_values(ctx, group, outcome, levels=None):
     else:
         keys = sorted(groups)
     return [(k, groups[k]) for k in keys]
+
+
+OUTCOME_HINT = re.compile(r"strength|value|measurement|score|conc|yield|response|outcome|target|mass|length|width|petal|sepal|density|age|error|rate|count|指标|强度|含量|数值", re.I)
+GROUP_HINT = re.compile(r"group|treatment|class|species|variety|cultivar|type|label|condition|arm|cohort|分组|组别|类别|品种|配方|处理", re.I)
+
+
+def resolve_auto_specs(ctx, plan, out_dir):
+    """Deterministically resolve kind='auto' from revealed column structure."""
+    variables = plan.get("variables") or {}
+    specs = ([plan["primary"]] if plan.get("primary") else []) + list(plan.get("secondary") or [])
+    changed = False
+    for spec in specs:
+        if spec.get("kind") != "auto":
+            continue
+        changed = True
+        num = list(ctx["numeric_cols"])
+        cat = [c for c in ctx["cat_cols"] if 2 <= len({str(r[c]) for r in ctx["active"] if r.get(c) is not None}) <= 12 and
+               len({str(r[c]) for r in ctx["active"] if r.get(c) is not None}) < len(ctx["active"])]
+        group = spec.get("group") or next((c for c in cat if GROUP_HINT.search(c)), None) or (cat[0] if cat else None)
+        outcome = spec.get("outcome") or next((c for c in num if OUTCOME_HINT.search(c)), None) or (num[0] if num else None)
+        if group and outcome and group in ctx["cat_cols"] and outcome in ctx["numeric_cols"]:
+            levels = (variables.get(group) or {}).get("levels")
+            if not levels:
+                levels = sorted({str(r[group]) for r in ctx["active"] if r.get(group) is not None})
+                variables.setdefault(group, {})["levels"] = levels
+            spec["kind"] = "group_comparison"
+            spec["group"], spec["outcome"] = group, outcome
+            spec.setdefault("family", "confirmatory")
+        elif num:
+            spec["kind"] = "one_sample"
+            spec["outcome"] = outcome or num[0]
+            spec.setdefault("mu", 0.0)
+        else:
+            spec["kind"] = "descriptive_only"
+    if changed:
+        plan["analysis_plan_resolved"] = {"primary": plan.get("primary"), "secondary": plan.get("secondary")}
+        (Path(out_dir) / "analysis_plan_resolved.json").write_text(
+            json.dumps(plan["analysis_plan_resolved"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return plan
 
 
 def run_analysis(ctx, plan, policy, desc, out_dir, case_id=""):
@@ -812,6 +857,7 @@ def main():
     policy = IU.load_policy(a.policy)
     write_skeleton(out, case, plan)
     ctx = load_clean(a.input, plan, policy, out, work)
+    plan = resolve_auto_specs(ctx, plan, out)
     desc = descriptive_stats(ctx, plan, plan.get("options", {}).get("confidence_level", policy["confidence_level"]))
     result, plan = run_analysis(ctx, plan, policy, desc, out, IU.case_id_of(case))
     (out / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
