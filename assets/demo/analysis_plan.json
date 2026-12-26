@@ -1,0 +1,30 @@
+{
+  "schema_version": "evidence-bound-stat/1",
+  "case_id": "synthetic-demo-001",
+  "title": "合成示例：三组抗压强度比较",
+  "question": "A/B/C 三组配方的抗压强度均值是否存在差异，差异大小与精度如何？",
+  "source": {"type": "file", "path": "demo.csv"},
+  "variables": {
+    "sample_id": {"type": "id", "label": "样本编号"},
+    "group": {"type": "categorical", "label": "配方分组", "levels": ["A", "B", "C"]},
+    "strength_mpa": {"type": "numeric", "label": "抗压强度", "unit": "MPa"},
+    "age_years": {"type": "numeric", "label": "养护龄期", "unit": "years"},
+    "batch": {"type": "categorical", "label": "批次"}
+  },
+  "primary": {"id": "primary", "kind": "group_comparison", "outcome": "strength_mpa", "group": "group", "family": "confirmatory"},
+  "secondary": [
+    {"id": "corr_strength_age", "kind": "correlation", "x": "strength_mpa", "y": "age_years", "family": "exploratory"}
+  ],
+  "cleaning": {
+    "missing_codes": ["NA", "-999"],
+    "duplicates": "flag",
+    "outliers": {"method": "iqr", "multiplier": 1.5, "modified_z": 3.5, "action": "flag"}
+  },
+  "options": {
+    "alpha": 0.05,
+    "confidence_level": 0.95,
+    "multiple_comparison": "holm",
+    "bootstrap": {"enabled": true, "n_resamples": 999, "seed": 20261219},
+    "practical_threshold": 3.0
+  }
+}
