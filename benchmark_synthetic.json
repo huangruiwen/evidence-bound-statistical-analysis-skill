@@ -1,0 +1,37 @@
+{
+  "scope": "SYNTHETIC ONLY - no official cases, whiteboards or benchmark scores",
+  "shared_input": "assets/demo/demo.csv + dictionary.md + task.md",
+  "baseline": {
+    "n_rows": 39,
+    "missing_imputed_with_mean": 1,
+    "n_missing_to_zero": 1,
+    "n_missing_imputed": 1,
+    "n_outliers_dropped": 0,
+    "n_groups_tested": 2,
+    "method": "student_t (first two groups only)",
+    "p": 0.2974256339810041,
+    "effect_size": null,
+    "confidence_interval": null,
+    "holm_corrected": false,
+    "assumptions_checked": false,
+    "report_reconciled": false
+  },
+  "skill": {
+    "n_rows": 39,
+    "n_missing_imputed": 0,
+    "n_missing_to_zero": 0,
+    "n_outliers_dropped_from_primary": 0,
+    "n_groups_tested": 3,
+    "method": "kruskal",
+    "p": 3e-06,
+    "effect_size": [
+      0.681107
+    ],
+    "confidence_interval": true,
+    "holm_corrected": true,
+    "assumptions_checked": true,
+    "report_reconciled": true,
+    "sensitivity_analyses": 1,
+    "figures": 4
+  }
+}
