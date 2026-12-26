@@ -1,0 +1,6 @@
+{
+  "note": "SYNTHETIC ONLY - 示意输出字段与格式，不冒充任何官方案例结果",
+  "status": "success_with_warnings",
+  "expected_sections": ["case_id", "status", "data_quality", "descriptive_statistics", "assumptions", "inferences", "hypothesis_tests", "effect_sizes", "confidence_intervals", "multiple_comparisons", "sensitivity_analyses", "figures", "claims", "interpretation", "limitations", "self_checks", "reproducibility", "uncertainty", "change_records", "human_confirmation_required"],
+  "expected_behaviour": ["NA 与 -999 记为缺失而不变为 0", "重复 sample_id 只标记不默认删除", "99.9 标记为极端值候选但保留在主分析", "A/B/C 三组使用 ANOVA/Kruskal 门控而非两样本 t", "事后比较经 Holm 校正并给出均值差 CI 与 Hedges g"]
+}
