@@ -194,7 +194,51 @@ def test_reproduce_script():
         print("PASS test_reproduce_script")
 
 
+def test_auto_mode():
+    with tempfile.TemporaryDirectory() as td:
+        inp = ROOT / "assets" / "demo"
+        work, out = Path(td) / "work", Path(td) / "out"
+        p = run_cmd("run.py", "--auto", "--input", str(inp), "--out", str(out), "--work", str(work))
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        res = json.loads((out / "result.json").read_text(encoding="utf-8"))
+        plan = json.loads((work / "analysis_plan.json").read_text(encoding="utf-8"))
+        assert "draft" not in plan and plan.get("plan_mode") == "deterministic_auto"
+        assert (out / "analysis_plan_resolved.json").is_file()
+        assert res["inferences"]["primary"]["kind"] == "group_comparison"
+        assert res["inferences"]["primary"]["method"] in ("student_t", "welch_t", "mann_whitney",
+                                                          "anova", "welch_anova", "kruskal")
+        assert res["inferences"]["primary"]["p"] is not None
+        assert res["contract_complete"]
+        print("PASS test_auto_mode")
+
+
+def test_auto_sqlite_case():
+    with tempfile.TemporaryDirectory() as td:
+        inp = Path(td) / "in"; inp.mkdir()
+        db = inp / "exp.db"
+        con = sqlite3.connect(str(db))
+        con.execute("CREATE TABLE records (sample_id TEXT, group_name TEXT, strength TEXT)")
+        for i in range(20):
+            g = "CTRL" if i < 10 else "TREAT"
+            v = 10 + i * 0.2 if i < 10 else 14 + i * 0.25
+            con.execute("INSERT INTO records VALUES (?,?,?)", ("S%d" % i, g, str(v)))
+        con.commit(); con.close()
+        (inp / "case.json").write_text(json.dumps({"case_id": "synthetic-auto-sqlite",
+            "output_contract": {"analysis_results": "object", "sql_queries": "array",
+                                "custom_outlier_flags": "array"}}), encoding="utf-8")
+        (inp / "task.md").write_text("Compare strength between group_name CTRL and TREAT.", encoding="utf-8")
+        p = run_cmd("run.py", "--auto", "--input", str(inp), "--out", str(Path(td) / "out"),
+                    "--work", str(Path(td) / "work"))
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        res = json.loads((Path(td) / "out" / "result.json").read_text(encoding="utf-8"))
+        assert res["inferences"]["primary"]["method"] in ("student_t", "welch_t")
+        assert res["contract_complete"] and res["sql_queries"]
+        print("PASS test_auto_sqlite_case")
+
+
 if __name__ == "__main__":
+    test_auto_mode()
+    test_auto_sqlite_case()
     test_demo()
     test_known_numeric_reference()
     test_sqlite_text_storage_and_welch()
