@@ -18,28 +18,30 @@ description: "Reproducible statistical analysis and result interpretation for re
 5. **每个推断同时给**：有效 n 与剔除数、单位、检验统计量与 df、原始与 Holm 校正 p、效应量及方向、95% CI、适用边界。p 显著 ≠ 实际重要 ≠ 因果；不显著 ≠ 等效。
 6. **动态 `output_contract` 必须在 `/app/output/result.json` 顶层逐字段覆盖**，含准确 `case_id`；未覆盖字段写 `null` 并降级 `partial`，绝不臆造。
 
-## 1. 最短工作流（4 条命令）
+## 1. 最短工作流（预算紧张时优先 1 条命令）
 
 ```bash
-# 1) 机械盘点真实输入 + 自动生成计划草稿（不代替判断）
-python <skill>/scripts/inspect_case.py --input /input --task /input/task.md --out /app/work
-
-# 2) 阅读 case_inspection.json 与 task.md，编辑 /app/work/analysis_plan.json
-#    确认 case_id、数据来源、变量角色/单位/组顺序、主分析与预声明选项
-
-# 3) 一键跑完：清洗 → 统计 → 报告/图 → 契约组装 → 独立核验 → result.json
-python <skill>/scripts/run.py --input /input --plan /app/work/analysis_plan.json \
-    --out /app/output --work /app/work
-
-# 4) 复核结果（独立重算 + 报告对账 + 契约覆盖检查）
-python <skill>/scripts/verify.py --output /app/output --input /input --plan /app/work/analysis_plan.json
+# 确定性快速路径：盘点真实输入 → 预声明 auto 计划 → 清洗 → 统计 → 报告/图
+# → 契约组装 → 独立核验 → result.json（内部自动执行 verify.py）
+python <skill>/scripts/run.py --auto --input /input --out /app/output --work /app/work
 ```
 
-`run.py` 会**先落盘诚实骨架 `result.json`**，再逐步完善；`verify.py` 返回码 0 表示通过，非零表示有失配需修复。预算紧张时至少保证第 1、3 步与一次 `verify.py` 完成。
+`--auto` 通过 `inspect_case.py --approve` 从实际文件结构推导 `analysis_plan.json`（分组列、结局列、水平顺序、变量角色与来源），主分析设为 `kind:"auto"`，由引擎按**预声明门控确定性解析**并把解析结果写入 `analysis_plan_resolved.json`；所有假设检验、效应量、多组拒绝两样本 t 与诚实降级规则与手工计划完全一致。
+
+**精细路径（复杂设计推荐）**：
+
+```bash
+python <skill>/scripts/inspect_case.py --input /input --task /input/task.md --out /app/work
+# 审阅 case_inspection.json 与 task.md，编辑 /app/work/analysis_plan.json（删除 draft）
+python <skill>/scripts/run.py --input /input --plan /app/work/analysis_plan.json \
+    --out /app/output --work /app/work
+```
+
+`run.py` 会**先落盘诚实骨架 `result.json`**，再逐步完善；`verify.py` 返回码 0 表示通过，非零表示有失配需修复。
 
 ## 2. 输入发现与来源口径
 
-`inspect.py` 递归盘点 `/input` 下所有文件并计算 SHA-256，识别：
+`inspect_case.py` 递归盘点 `/input` 下所有文件并计算 SHA-256，识别：
 - CSV/TSV/JSON（含 UTF-8/UTF-8-BOM/UTF-16/Latin-1 编码探测、分隔符嗅探、嵌入在 `case.json` 字符串中的表格）；
 - SQLite（只读 `mode=ro` + `query_only`，列出表、列、行数，并用 `typeof()` 逐列审计实际 storage class——这是「数据库字段」评分点）；
 - 文本字典/任务说明中的单位、分组列、结局列、哨兵码与阈值线索。
