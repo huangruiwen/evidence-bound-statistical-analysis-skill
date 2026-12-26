@@ -80,6 +80,27 @@ def semantic_value(name, res, out_dir):
             cand = out_dir / (stem + ext)
             if cand.is_file():
                 return cand.name
+    # keyword fallback for custom contract field names
+    keywords = [
+        (("missing", "na_", "null", "缺失"), (res.get("data_quality") or {}).get("n_missing_or_invalid_by_column")),
+        (("outlier", "extreme", "异常"), (res.get("data_quality") or {}).get("outlier_screen")),
+        (("duplicate", "重复"), {"n_exact_duplicate_rows": (res.get("data_quality") or {}).get("n_exact_duplicate_rows"),
+                                 "policy": (res.get("data_quality") or {}).get("duplicate_policy")}),
+        (("normal", "homosced", "levene", "shapiro", "assum", "假设"), res.get("assumptions")),
+        (("effect", "效应"), res.get("effect_sizes")),
+        (("interval", "confidence", "ci95", "区间"), res.get("confidence_intervals")),
+        (("holm", "multipl", "posthoc", "校正"), res.get("multiple_comparisons")),
+        (("p_value", "pvalue", "statistic", "test"), res.get("hypothesis_tests")),
+        (("sensitiv", "robust", "敏感性"), res.get("sensitivity_analyses")),
+        (("descript", "summary_stat", "描述"), res.get("descriptive_statistics")),
+        (("chart", "plot", "figure", "图"), res.get("figures")),
+        (("limit", "caveat", "边界", "局限"), res.get("limitations")),
+        (("source", "provenance", "来源"), res.get("sources")),
+        (("change", "ledger", "变更"), res.get("change_records")),
+    ]
+    for toks, val in keywords:
+        if any(t in n for t in toks) and val is not None:
+            return val
     return res.get(name)
 
 
