@@ -8,7 +8,17 @@
 
 ## 二、好作品：怎么用，关键流程、输入输出与适用条件
 
-### 调用方式（4 条命令）
+### 调用方式
+
+**快速确定性路径（一条命令，适合预算有限时）**：
+
+```bash
+python /skills/weekly-skill/scripts/run.py --auto --input /input --out /app/output --work /app/work
+```
+
+`--auto` 由 `inspect_case.py --approve` 从真实输入结构推导预声明 `auto` 计划（分组列、结局列、水平顺序、变量角色与来源），引擎按确定性门控解析为具体检验并把解析计划写入 `analysis_plan_resolved.json`，避免复杂手写计划带来的列名/角色错误。
+
+**精细路径（复杂设计推荐）**：
 
 ```bash
 python /skills/weekly-skill/scripts/inspect_case.py --input /input --task /input/task.md --out /app/work
@@ -17,7 +27,7 @@ python /skills/weekly-skill/scripts/run.py --input /input --plan /app/work/analy
 python /skills/weekly-skill/scripts/verify.py --output /app/output --input /input --plan /app/work/analysis_plan.json
 ```
 
-`run.py` 先落盘诚实骨架再增量完善，依次执行 `analyze.py` → `report.py` → `finalize.py` → `verify.py`，并带Verification 再对账一次。
+`run.py` 先落盘诚实骨架再增量完善，依次执行 `analyze.py` → `report.py` → `finalize.py` → `verify.py`，并在报告带上核验结果后再次对账。
 
 ### 关键流程与设计
 
@@ -51,7 +61,7 @@ python /skills/weekly-skill/scripts/verify.py --output /app/output --input /inpu
 | 多重比较 | 无 | Holm + BH 成对家族 |
 | 报告对账 / 复现脚本 | 无 | 14/14 独立核验通过，含 `reproduce.py` |
 
-工程验证：`python scripts/selftest.py` 7/7 通过，覆盖 demo 端到端、已知数值参考（ Welch/Student t、Holm/BH、χ²/Fisher）、SQLite TEXT 存储审计、三组拒用两样本 t、全缺失降级、报告篡改检出与未知契约降级、复现脚本重跑。主引擎仅依赖标准库，SciPy/NumPy/Matplotlib 可选加速，避免运行环境包版本差异导致失败。
+工程验证：`python scripts/selftest.py` **9/9 通过**，覆盖 auto 模式、SQLite auto 模式、demo 端到端、已知数值参考（Welch/Student t、Holm/BH、χ²/Fisher）、SQLite TEXT 存储审计、三组拒用两样本 t、全缺失降级、报告篡改检出与未知契约降级、复现脚本重跑。主引擎仅依赖标准库，SciPy/NumPy/Matplotlib 可选加速，避免运行环境包版本差异导致失败。
 
 ## 四、作品链接
 
